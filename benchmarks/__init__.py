@@ -1,3 +1,3 @@
-"""Reproducible benchmark harness for the Pinnacles model profiles."""
+"""Reproducible benchmark harness for the local model profiles."""
 
 SCHEMA_VERSION = "1.0"

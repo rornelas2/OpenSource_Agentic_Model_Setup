@@ -196,13 +196,13 @@ def load_profiles(path: Path, repo_root: Path) -> dict[str, dict[str, Any]]:
                     )
         provider = load_json(resolved_files["provider"])
         try:
-            provider_base = provider["provider"]["pinnacles"]["options"]["baseURL"]
-            provider_models = provider["provider"]["pinnacles"]["models"]
+            provider_base = provider["provider"]["local-agent"]["options"]["baseURL"]
+            provider_models = provider["provider"]["local-agent"]["models"]
             provider_context = provider_models[alias]["limit"]["context"]
             provider_output = provider_models[alias]["limit"]["output"]
         except (KeyError, TypeError) as exc:
-            raise ContractError(f"{files['provider']} does not expose pinnacles/{alias}") from exc
-        if provider.get("model") != f"pinnacles/{alias}" or provider.get("small_model") != f"pinnacles/{alias}":
+            raise ContractError(f"{files['provider']} does not expose local-agent/{alias}") from exc
+        if provider.get("model") != f"local-agent/{alias}" or provider.get("small_model") != f"local-agent/{alias}":
             raise ContractError(f"{files['provider']} model aliases do not match {alias}")
         if provider_base != endpoint["base_url"]:
             raise ContractError(f"{files['provider']} baseURL does not match profile endpoint")

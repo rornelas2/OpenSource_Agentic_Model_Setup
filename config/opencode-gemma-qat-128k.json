@@ -1,14 +1,14 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "pinnacles/gemma-4-31b-qat",
-  "small_model": "pinnacles/gemma-4-31b-qat",
-  "enabled_providers": ["pinnacles"],
+  "model": "local-agent/gemma-4-31b-qat",
+  "small_model": "local-agent/gemma-4-31b-qat",
+  "enabled_providers": ["local-agent"],
   "share": "disabled",
   "autoupdate": false,
   "provider": {
-    "pinnacles": {
+    "local-agent": {
       "npm": "@ai-sdk/openai-compatible",
-      "name": "Pinnacles Gemma QAT (Dual GPU)",
+      "name": "Local Gemma QAT (Dual GPU)",
       "options": {"baseURL": "http://127.0.0.1:8000/v1"},
       "models": {
         "gemma-4-31b-qat": {

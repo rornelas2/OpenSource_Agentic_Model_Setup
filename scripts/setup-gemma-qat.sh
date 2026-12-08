@@ -6,7 +6,7 @@ source "$(dirname -- "${BASH_SOURCE[0]}")/gemma-qat-common.sh"
 gemma_allocation
 [[ -z ${SLURM_JOB_GPUS:-} ]] || gemma_fail 'Use a CPU allocation for preparation.'
 
-python3 -c 'import sys; assert sys.version_info[:2] == (3, 11), "Load anaconda3/2023.09-0 first"'
+python3 -c 'import sys; assert sys.version_info[:2] == (3, 11), "Make Python 3.11 available first"'
 
 export TMPDIR="$gemma_scratch/tmp"
 export UV_CACHE_DIR="$gemma_scratch/uv-cache"

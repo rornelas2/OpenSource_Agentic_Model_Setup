@@ -92,14 +92,14 @@ class PreflightTests(unittest.TestCase):
                 check_container_runtime(True)
 
     def test_wrong_gpu_profile_fails(self) -> None:
-        with patch.dict(os.environ, {"CUDA_VISIBLE_DEVICES": "0"}):
-            with patch("subprocess.run") as mock_run:
-                mock_run.return_value.returncode = 0
-                mock_run.return_value.stdout = "NVIDIA A100-PCIE-40GB, GPU-12345, 40960\n"
-                mock_run.return_value.stderr = ""
-                # Expecting H200 but GPU is A100
-                with self.assertRaisesRegex(ContractError, "does not match profile"):
-                    check_gpu(self.profile(gpu="nvidia_h200_nvl"))
+        from scripts.gpu_memory import GPU
+
+        gpu = GPU("GPU-12345", 40960, 40000, "8.0", "NVIDIA A100-PCIE-40GB")
+        with patch.dict(os.environ, {"CUDA_VISIBLE_DEVICES": "0"}), patch(
+            "benchmarks.preflight.visible_gpus", return_value=[gpu]
+        ):
+            with self.assertRaisesRegex(ContractError, "does not match profile"):
+                check_gpu(self.profile(gpu="h200"))
 
     def test_system_resources_check(self) -> None:
         res = check_system_resources(self.profile())

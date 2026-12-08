@@ -25,7 +25,7 @@ from benchmarks.state import atomic_write_json
 
 
 UV_PATH_CANDIDATES = [
-    Path("/data/rornelas5/pinnacles-agents/bootstrap/bin/uv"),
+    Path(os.environ.get("LOCAL_AGENT_ROOT") or Path.home() / "local-agent") / "bootstrap/bin/uv",
     Path.home() / ".local/bin/uv",
     Path("/usr/local/bin/uv"),
 ]
@@ -81,7 +81,7 @@ def resolve_evaluator_dir(repo_root: Path) -> Path:
         p = Path(env_override).expanduser().resolve()
         p.mkdir(parents=True, exist_ok=True, mode=0o700)
         return p
-    standard = Path(f"/data/{os.environ.get('USER', 'rornelas5')}/pinnacles-agents/evaluators")
+    standard = Path(os.environ.get("LOCAL_AGENT_ROOT") or Path.home() / "local-agent") / "evaluators"
     try:
         standard.mkdir(parents=True, exist_ok=True, mode=0o700)
         return standard

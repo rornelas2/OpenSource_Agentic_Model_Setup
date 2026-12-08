@@ -19,8 +19,8 @@ class CatalogContractTests(unittest.TestCase):
         self.assertEqual(
             set(profiles),
             {
-                "gemma-bf16-h200", "muse-bf16-h200", "super-nvfp4-h200",
-                "muse-dynamic-a100", "gemma-qat-a100", "lightning-nvfp4-a100",
+                "gemma-bf16-h200", "muse-bf16-h200",
+                "muse-dynamic-a100", "gemma-qat-a100", "inkling-mini",
                 "gemma-bf16-a100", "muse-bf16-a100",
             },
         )

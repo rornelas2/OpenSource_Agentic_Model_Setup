@@ -19,7 +19,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from thinking import default_effort, levels, responses_adapter, template_kwargs
+from thinking import BINARY, default_effort, levels, responses_adapter, template_kwargs
 
 
 CONFIG_DIR = Path(__file__).resolve().parent.parent / "config"
@@ -33,8 +33,8 @@ def load_profile(name):
     if name not in available:
         raise ValueError("Unknown profile. Choose: " + ", ".join(sorted(available)))
     config = json.loads(available[name].read_text())
-    model = config["model"].removeprefix("pinnacles/")
-    provider = config["provider"]["pinnacles"]
+    model = config["model"].removeprefix("local-agent/")
+    provider = config["provider"]["local-agent"]
     context = provider["models"][model]["limit"]["context"]
     if type(context) is not int or context < 8192:
         raise ValueError("Profile context must be an integer of at least 8192 tokens.")
@@ -89,15 +89,13 @@ def model_catalog(model, context):
     """An explicit local-model catalog; never inherit hosted-model capabilities."""
     return {"models": [{
         "slug": model,
-        "display_name": model + " (Pinnacles)",
-        "description": "Local GPU model through the Pinnacles Responses endpoint",
+        "display_name": model + " (local)",
+        "description": "GPU model through a local Responses endpoint",
         "default_reasoning_level": default_effort(model),
         "supported_reasoning_levels": [
             {"effort": effort, "description": (
                 "Thinking off" if effort == "none" else
-                "Low-effort thinking" if model == "nemotron-3-super" and effort == "low" else
-                "Thinking on" if model not in {"muse-glimmer-30b", "muse-glimmer-30b-dynamic"} else
-                f"Muse {effort} reasoning strength")}
+                "Thinking on" if model in BINARY else f"{effort.title()} reasoning effort")}
             for effort in levels(model)
         ],
         "shell_type": "default",
@@ -108,7 +106,7 @@ def model_catalog(model, context):
         "upgrade": None,
         "base_instructions": (
             "You are a coding assistant running through Codex with local model ID "
-            + model + ". The active provider is pinnacles, a local GPU model server. "
+            + model + ". The active provider is local-agent, a local GPU model server. "
             "These session settings take precedence over the ordinary ~/.codex/config.toml. "
             "Do not infer your model identity from unrelated configuration files or documentation. "
             "Inspect relevant project instructions and files, make focused changes, and run "
@@ -146,7 +144,7 @@ def write_catalog(state, model, context):
 def codex_command(binary, model, context, url, extra, catalog=None, effort=None):
     settings = {
         "model": model,
-        "model_provider": "pinnacles",
+        "model_provider": "local-agent",
         "model_reasoning_effort": effort or default_effort(model),
         "model_supports_reasoning_summaries": True,
         "model_context_window": context,
@@ -154,13 +152,13 @@ def codex_command(binary, model, context, url, extra, catalog=None, effort=None)
         "approval_policy": "on-request",
         "sandbox_mode": "workspace-write",
         "web_search": "disabled",
-        "model_providers.pinnacles.name": "Pinnacles local model",
-        "model_providers.pinnacles.base_url": url,
-        "model_providers.pinnacles.wire_api": "responses",
-        "model_providers.pinnacles.requires_openai_auth": False,
-        "model_providers.pinnacles.request_max_retries": 0,
-        "model_providers.pinnacles.stream_max_retries": 0,
-        "model_providers.pinnacles.stream_idle_timeout_ms": 180000,
+        "model_providers.local-agent.name": "Local GPU model",
+        "model_providers.local-agent.base_url": url,
+        "model_providers.local-agent.wire_api": "responses",
+        "model_providers.local-agent.requires_openai_auth": False,
+        "model_providers.local-agent.request_max_retries": 0,
+        "model_providers.local-agent.stream_max_retries": 0,
+        "model_providers.local-agent.stream_idle_timeout_ms": 180000,
     }
     if catalog is not None:
         settings["model_catalog_json"] = str(catalog)
@@ -187,13 +185,13 @@ def main():
         return
     if not args.profile:
         parser.error("Choose a profile or use --list.")
-    if not os.environ.get("SLURM_JOB_ID") or os.uname().nodename.split(".")[0].startswith("rclogin"):
+    if not os.environ.get("SLURM_JOB_ID"):
         raise ValueError("Run inside the model's Slurm compute shell, after sourcing its activation script.")
     model, context, url = load_profile(args.profile)
     effort = args.thinking or default_effort(model)
     template_kwargs(model, effort)  # Reject unsupported levels before connecting.
     url = validate_url(args.base_url or url)
-    root = Path("/data") / os.environ["USER"] / "pinnacles-agents"
+    root = Path(os.environ.get("LOCAL_AGENT_ROOT") or Path.home() / "local-agent")
     binary = root / "tools/codex-v0.154.0/bin/codex"
     if not binary.is_file():
         raise ValueError("Codex is not installed. Run scripts/setup-codex.sh in a CPU allocation.")
@@ -222,7 +220,7 @@ def main():
             raise ValueError("Codex did not load the expected single-model catalog.")
         if [item["effort"] for item in models[0]["supported_reasoning_levels"]] != list(levels(model)):
             raise ValueError("Codex did not load the expected thinking levels.")
-        print(f"Verified: provider=pinnacles; model={model}; picker contains only this model.\n"
+        print(f"Verified: provider=local-agent; model={model}; picker contains only this model.\n"
               f"Thinking levels: {', '.join(levels(model))}\n"
               f"Codex state: {state}\nModel catalog: {catalog}\n"
               "Endpoint identity and catalog checked; no inference request sent.")

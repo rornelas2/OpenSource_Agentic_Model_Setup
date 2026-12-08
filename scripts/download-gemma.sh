@@ -6,7 +6,8 @@ if [[ -z ${SLURM_JOB_ID:-} ]]; then
   echo 'Run the download in a Slurm CPU allocation (see README).' >&2
   exit 1
 fi
-root="/data/${USER:?}/pinnacles-agents"
+source "$(dirname -- "${BASH_SOURCE[0]}")/local-agent-paths.sh"
+root="$agent_root"
 export HF_HOME="$root/huggingface"
 export HF_XET_CHUNK_CACHE_SIZE_BYTES=0
 mkdir -p "$HF_HOME" "$root/models"
@@ -15,4 +16,4 @@ mkdir -p "$HF_HOME" "$root/models"
   --include '*.json' --include '*.jinja' --include '*.safetensors' \
   --local-dir "$root/models/gemma-4-31B-it"
 printf '%s\n' '842da3794eaa0b77d5f08bae87a17459d91ff475' \
-  > "$root/models/gemma-4-31B-it/.pinnacles-revision"
+  > "$root/models/gemma-4-31B-it/.local-agent-revision"

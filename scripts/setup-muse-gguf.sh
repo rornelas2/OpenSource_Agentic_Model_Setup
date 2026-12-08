@@ -8,26 +8,17 @@ muse_allocation
 mkdir -p "$muse_root/tools" "$muse_scratch"
 exec 9>"$muse_root/tools/.muse-gguf-install.lock"
 flock -n 9 || muse_fail 'Another Muse GGUF runtime install is running.'
-opencode_dir="$muse_root/tools/opencode-v1.18.30"
-if [[ ! -d $opencode_dir ]]; then
-  opencode_stage=$(mktemp -d "$muse_root/tools/.opencode-install.XXXXXX")
-  trap 'rm -rf -- "$opencode_stage"' EXIT
-  curl --fail --location --retry 3 --connect-timeout 30 --max-time 600 \
-    https://github.com/anomalyco/opencode/releases/download/v1.18.30/opencode-linux-x64.tar.gz \
-    --output "$opencode_stage/opencode-linux-x64.tar.gz"
-  (cd "$opencode_stage" && echo '55007246858165496ff85ba1c2b648f7421e8e2013bf4189a680c9ff8e699d17  opencode-linux-x64.tar.gz' | sha256sum --check)
-  tar -xzf "$opencode_stage/opencode-linux-x64.tar.gz" -C "$opencode_stage" opencode
-  mv -- "$opencode_stage" "$opencode_dir"
-  trap - EXIT
-fi
-[[ $("$opencode_dir/opencode" --version) == 1.18.30 ]] || muse_fail 'OpenCode 1.18.30 is required.'
+bash "$muse_repo/scripts/setup-opencode.sh"
 if [[ -d $muse_runtime ]]; then
   muse_runtime_check
   echo "Pinned runtime already installed: $muse_runtime"
   exit 0
 fi
-module load "$MUSE_CUDA_MODULE"
-[[ -x $MUSE_CMAKE ]] || muse_fail "Campus CMake missing: $MUSE_CMAKE"
+if [[ -n ${MUSE_CUDA_MODULE:-} ]]; then module load "$MUSE_CUDA_MODULE"; fi
+MUSE_CMAKE=${MUSE_CMAKE:-cmake}
+command -v "$MUSE_CMAKE" >/dev/null || muse_fail "CMake missing: $MUSE_CMAKE"
+command -v nvcc >/dev/null || muse_fail "Load your CUDA 13 toolkit first."
+export CUDA_HOME=${CUDA_HOME:-$(dirname -- "$(dirname -- "$(readlink -f -- "$(command -v nvcc)")")")}
 command -v nvcc gcc g++ git make >/dev/null || muse_fail 'Missing CUDA/compiler/build prerequisite.'
 nvcc --version
 gcc --version
@@ -51,8 +42,8 @@ stage=$(mktemp -d "$muse_root/tools/.llama.cpp-install.XXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 cp -a "$source_dir/build/bin" "$stage/bin"
 cp "$source_dir/LICENSE" "$stage/LICENSE"
-printf '%s\n' "$MUSE_LLAMA_COMMIT" > "$stage/.pinnacles-commit"
-printf '%s\n' 'cuda13-sm80-sm89-no-ui-v1' > "$stage/.pinnacles-build-profile"
+printf '%s\n' "$MUSE_LLAMA_COMMIT" > "$stage/.local-agent-commit"
+printf '%s\n' 'cuda13-sm80-sm89-no-ui-v1' > "$stage/.local-agent-build-profile"
 (cd "$stage" && find bin -type f -print0 | sort -z | xargs -0 sha256sum > runtime.sha256)
 # CPU nodes lack libcuda.so.1. Do not inject driver stubs into the installed
 # runtime or execute inference here; inspect --version/--help on the GPU node.

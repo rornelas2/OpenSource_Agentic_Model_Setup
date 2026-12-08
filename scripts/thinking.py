@@ -13,15 +13,15 @@ import threading
 from urllib.parse import urlsplit
 
 MUSE = {"muse-glimmer-30b", "muse-glimmer-30b-dynamic"}
-BINARY = {"gemma4-31b", "gemma-4-31b-qat", "nemotron-3.5-lightning"}
+BINARY = {"gemma4-31b", "gemma-4-31b-qat"}
 MAX_BODY = 8 * 1024 * 1024
 
 
 def levels(model):
     if model in MUSE:
         return ("low", "medium", "high", "xhigh")
-    if model == "nemotron-3-super":
-        return ("none", "low", "high")
+    if model == "inkling-2-mini":
+        return ("none", "minimal", "low", "medium", "high", "xhigh")
     if model in BINARY:
         return ("none", "high")
     raise ValueError("No thinking controls registered for model: " + model)
@@ -35,8 +35,8 @@ def default_effort(model):
 def template_kwargs(model, effort):
     if effort not in levels(model):
         raise ValueError(f"Unsupported effort {effort!r} for {model}; choose {', '.join(levels(model))}")
-    if model == "nemotron-3-super":
-        return {"enable_thinking": effort != "none", "low_effort": effort == "low"}
+    if model == "inkling-2-mini":
+        return {"reasoning_effort": effort}
     return ({"reasoning_strength": effort} if model in MUSE
             else {"enable_thinking": effort != "none"})
 

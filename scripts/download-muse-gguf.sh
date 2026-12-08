@@ -9,7 +9,7 @@ mkdir -p "$muse_model"
 exec 9>"$muse_model/.download.lock"
 flock -n 9 || muse_fail 'Another download/verification is running.'
 file="$muse_model/$MUSE_GGUF_FILE"
-marker="$muse_model/.pinnacles-complete.json"
+marker="$muse_model/.local-agent-complete.json"
 # Remove stale success before verification; a failed/interrupted transfer must
 # never look complete. Existing completed weights are never overwritten.
 rm -f -- "$marker"
@@ -42,7 +42,7 @@ try:
         out.write('\n')
         out.flush()
         os.fsync(out.fileno())
-    os.replace(tmp, path.parent / '.pinnacles-complete.json')
+    os.replace(tmp, path.parent / '.local-agent-complete.json')
 finally:
     if os.path.exists(tmp):
         os.unlink(tmp)

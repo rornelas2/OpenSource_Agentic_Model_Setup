@@ -1,14 +1,14 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "pinnacles/muse-glimmer-30b-dynamic",
-  "small_model": "pinnacles/muse-glimmer-30b-dynamic",
-  "enabled_providers": ["pinnacles"],
+  "model": "local-agent/muse-glimmer-30b-dynamic",
+  "small_model": "local-agent/muse-glimmer-30b-dynamic",
+  "enabled_providers": ["local-agent"],
   "share": "disabled",
   "autoupdate": false,
   "provider": {
-    "pinnacles": {
+    "local-agent": {
       "npm": "@ai-sdk/openai-compatible",
-      "name": "Pinnacles Muse GGUF (Dual GPU)",
+      "name": "Local Muse GGUF (Dual GPU)",
       "options": {"baseURL": "http://127.0.0.1:8000/v1"},
       "models": {
         "muse-glimmer-30b-dynamic": {

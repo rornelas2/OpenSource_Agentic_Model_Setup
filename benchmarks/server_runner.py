@@ -28,7 +28,7 @@ def server_environment(profile: dict) -> dict[str, str]:
     """Make the launched profile independent of a previous interactive session."""
     env = dict(os.environ)
     deployment = profile["deployment"]
-    prefix = {"gemma": "GEMMA", "muse": "MUSE", "lightning": "NEMOTRON", "super": "NEMOTRON"}[
+    prefix = {"gemma": "GEMMA", "muse": "MUSE", "inkling": "INKLING"}[
         profile["id"].split("-", 1)[0]
     ]
     for suffix, value in {

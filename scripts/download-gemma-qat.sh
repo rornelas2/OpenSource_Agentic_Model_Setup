@@ -10,7 +10,7 @@ mkdir -p "$gemma_model" "$gemma_root/huggingface"
 exec 9>"$gemma_model/.download.lock"
 flock -n 9 || gemma_fail 'Another download/verification is running.'
 
-marker="$gemma_model/.pinnacles-complete.json"
+marker="$gemma_model/.local-agent-complete.json"
 file="$gemma_model/$GEMMA_QAT_FILE"
 
 if [[ -f $marker && -f $file ]]; then
@@ -49,12 +49,12 @@ try:
         out.write('\n')
         out.flush()
         os.fsync(out.fileno())
-    os.replace(tmp, path.parent / '.pinnacles-complete.json')
+    os.replace(tmp, path.parent / '.local-agent-complete.json')
 finally:
     if os.path.exists(tmp):
         os.unlink(tmp)
 PY
 
-printf '%s\n' "$GEMMA_QAT_REVISION" > "$gemma_model/.pinnacles-revision"
+printf '%s\n' "$GEMMA_QAT_REVISION" > "$gemma_model/.local-agent-revision"
 gemma_checkpoint
 echo "Verified checkpoint: $file"

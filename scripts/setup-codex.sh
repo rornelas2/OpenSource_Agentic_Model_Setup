@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Install the complete pinned Codex package on a Pinnacles CPU allocation.
+# Install the complete pinned Codex package on a Slurm CPU allocation.
 set -euo pipefail
 umask 077
 [[ -n ${SLURM_JOB_ID:-} ]] || { echo 'Run in a CPU allocation (see README).' >&2; exit 1; }
 [[ $(uname -s) == Linux && $(uname -m) == x86_64 ]] || { echo 'Linux x86-64 is required.' >&2; exit 1; }
-root="/data/${USER:?}/pinnacles-agents"
+source "$(dirname -- "${BASH_SOURCE[0]}")/local-agent-paths.sh"
+root="$agent_root"
 destination="$root/tools/codex-v0.154.0"
 mkdir -p "$root/tools"
 exec 9>"$root/tools/.codex-install.lock"

@@ -348,7 +348,7 @@ def execute_generation(
             )
         opencode_binary = Path(os.environ.get(
             "BENCHMARK_OPENCODE_BINARY",
-            f"/data/{os.environ.get('USER', '')}/pinnacles-agents/tools/opencode-v1.18.30/opencode",
+            str(Path(os.environ.get("LOCAL_AGENT_ROOT") or Path.home() / "local-agent") / "tools/opencode-v1.18.30/opencode"),
         )).resolve()
         config = build_benchmark_config(
             profile["_resolved_files"]["provider"], endpoint_base_url=container_endpoint,

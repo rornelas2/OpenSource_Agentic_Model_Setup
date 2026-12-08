@@ -54,14 +54,14 @@ def build_benchmark_config(
     """Derive the task-local config without mutating the public provider file."""
     try:
         config = json.loads(provider_config.read_text(encoding="utf-8"))
-        provider = config["provider"]["pinnacles"]
+        provider = config["provider"]["local-agent"]
         model = provider["models"][model_alias]
     except (OSError, UnicodeError, json.JSONDecodeError, KeyError, TypeError) as exc:
         raise ContractError(f"cannot derive OpenCode config from {provider_config}: {exc}") from exc
     provider["options"]["baseURL"] = endpoint_base_url
     model["limit"] = {"context": context_tokens, "output": output_tokens}
-    config["model"] = f"pinnacles/{model_alias}"
-    config["small_model"] = f"pinnacles/{model_alias}"
+    config["model"] = f"local-agent/{model_alias}"
+    config["small_model"] = f"local-agent/{model_alias}"
     # Arbitrary shell commands are acceptable only because this file is copied
     # into a resource-limited, credential-free benchmark container.
     config["permission"] = {
@@ -135,7 +135,7 @@ def run_opencode_in_container(
     docker = shutil.which("docker")
     if not docker:
         raise ContractError("the official task-container path requires the Docker CLI")
-    validate_isolated_network_config(docker, network, config.get("provider", {}).get("pinnacles", {}).get("options", {}).get("baseURL", ""))
+    validate_isolated_network_config(docker, network, config.get("provider", {}).get("local-agent", {}).get("options", {}).get("baseURL", ""))
     if not opencode_binary.is_file() or not os.access(opencode_binary, os.X_OK):
         raise ContractError(f"pinned OpenCode binary is missing or not executable: {opencode_binary}")
     binary_hash = sha256_file(opencode_binary)
@@ -207,7 +207,7 @@ def run_opencode_in_container(
             "--workdir", "/testbed",
             container_name,
             "/usr/local/bin/opencode", "run", "--pure", "--format", "json",
-            "--model", f"pinnacles/{model_alias}", prompt,
+            "--model", f"local-agent/{model_alias}", prompt,
         ]
         with trajectory_path.open("xb", buffering=0) as transcript, stderr_path.open("xb", buffering=0) as errors:
             process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=errors, start_new_session=True)

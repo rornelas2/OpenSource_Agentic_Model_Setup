@@ -15,7 +15,7 @@
       "endpoint": {"base_url": "http://127.0.0.1:8000/v1", "model_alias": "gemma4-31b"},
       "deployment": {
         "gpu": "a100",
-        "partition": "dept.appliedmath",
+        "partition": "site-a100-80gb",
         "gres": "gpu:a100:1",
         "system_ram_gib": 128,
         "context_tokens": 32768,
@@ -44,7 +44,7 @@
       "endpoint": {"base_url": "http://127.0.0.1:8000/v1", "model_alias": "muse-glimmer-30b"},
       "deployment": {
         "gpu": "a100",
-        "partition": "dept.appliedmath",
+        "partition": "site-a100-80gb",
         "gres": "gpu:a100:1",
         "system_ram_gib": 128,
         "context_tokens": 32768,
@@ -72,9 +72,9 @@
       "runtime": {"kind": "vllm", "revision": "0.29.0"},
       "endpoint": {"base_url": "http://127.0.0.1:8000/v1", "model_alias": "gemma4-31b"},
       "deployment": {
-        "gpu": "nvidia_h200_nvl",
-        "partition": "cenvalarc.gpu",
-        "gres": "gpu:nvidia_h200_nvl:1",
+        "gpu": "h200",
+        "partition": "site-h200",
+        "gres": "gpu:h200:1",
         "system_ram_gib": 128,
         "context_tokens": 98304,
         "output_tokens": 8192,
@@ -101,9 +101,9 @@
       "runtime": {"kind": "vllm", "revision": "0.29.0"},
       "endpoint": {"base_url": "http://127.0.0.1:8000/v1", "model_alias": "muse-glimmer-30b"},
       "deployment": {
-        "gpu": "nvidia_h200_nvl",
-        "partition": "cenvalarc.gpu",
-        "gres": "gpu:nvidia_h200_nvl:1",
+        "gpu": "h200",
+        "partition": "site-h200",
+        "gres": "gpu:h200:1",
         "system_ram_gib": 128,
         "context_tokens": 131072,
         "output_tokens": 8192,
@@ -114,35 +114,6 @@
         "serve": "scripts/serve-muse.sh",
         "supervisor": null,
         "provider": "config/opencode-muse.json",
-        "pins": null
-      },
-      "pin_variables": null,
-      "server_pid_env": "BENCHMARK_SERVER_PID"
-    },
-    {
-      "id": "super-nvfp4-h200",
-      "model": {
-        "repository": "nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-NVFP4",
-        "revision": "ff433f5493e25d631c9f12b5d55c674229923d02",
-        "weight_format": "nvfp4",
-        "weight_bytes": 80317948856
-      },
-      "runtime": {"kind": "vllm", "revision": "0.29.0"},
-      "endpoint": {"base_url": "http://127.0.0.1:8000/v1", "model_alias": "nemotron-3-super"},
-      "deployment": {
-        "gpu": "nvidia_h200_nvl",
-        "partition": "cenvalarc.gpu",
-        "gres": "gpu:nvidia_h200_nvl:1",
-        "system_ram_gib": 192,
-        "context_tokens": 32768,
-        "output_tokens": 8192,
-        "sequences": 1,
-        "reasoning": "on"
-      },
-      "files": {
-        "serve": "scripts/serve-nemotron.sh",
-        "supervisor": null,
-        "provider": "config/opencode-nemotron.json",
         "pins": null
       },
       "pin_variables": null,
@@ -160,7 +131,7 @@
       "endpoint": {"base_url": "http://127.0.0.1:8000/v1", "model_alias": "muse-glimmer-30b-dynamic"},
       "deployment": {
         "gpu": "a100",
-        "partition": "gpu",
+        "partition": "site-gpu",
         "gres": "gpu:a100:1",
         "system_ram_gib": 128,
         "context_tokens": 32768,
@@ -195,7 +166,7 @@
       "endpoint": {"base_url": "http://127.0.0.1:8000/v1", "model_alias": "gemma-4-31b-qat"},
       "deployment": {
         "gpu": "a100",
-        "partition": "gpu",
+        "partition": "site-gpu",
         "gres": "gpu:a100:1",
         "system_ram_gib": 128,
         "context_tokens": 32768,
@@ -219,39 +190,39 @@
       "server_pid_env": "GEMMA_SERVER_PID"
     },
     {
-      "id": "lightning-nvfp4-a100",
+      "id": "inkling-mini",
       "model": {
-        "repository": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4",
-        "revision": "bee7596271d1495f6992ae224aefde4410e816b8",
-        "weight_format": "nvfp4-mixed",
-        "weight_bytes": 21561882284
+        "repository": "thinkingmachines/Inkling-2-Mini",
+        "revision": "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9",
+        "weight_format": "NVFP4/MXFP8",
+        "weight_bytes": 20161820584
       },
-      "runtime": {"kind": "vllm", "revision": "0.29.0"},
-      "endpoint": {"base_url": "http://127.0.0.1:8000/v1", "model_alias": "nemotron-3.5-lightning"},
+      "runtime": {"kind": "vllm", "revision": "0.35.0rc1.dev572+g0b7e4fefc"},
+      "endpoint": {"base_url": "http://127.0.0.1:8000/v1", "model_alias": "inkling-2-mini"},
       "deployment": {
         "gpu": "a100",
-        "partition": "gpu",
+        "partition": "site-gpu",
         "gres": "gpu:a100:1",
-        "system_ram_gib": 128,
+        "system_ram_gib": 64,
         "context_tokens": 32768,
         "output_tokens": 8192,
         "sequences": 1,
-        "reasoning": "on"
+        "reasoning": "high"
       },
       "files": {
-        "serve": "scripts/serve-nemotron-lightning.sh",
-        "supervisor": "scripts/run-nemotron-lightning.py",
-        "provider": "config/opencode-nemotron-lightning.json",
-        "pins": "env/nemotron-lightning-pins.sh"
+        "serve": "scripts/serve-inkling.sh",
+        "supervisor": null,
+        "provider": "config/opencode-inkling.json",
+        "pins": "env/inkling-pins.sh"
       },
       "pin_variables": {
-        "repository": "NEMOTRON_LIGHTNING_REPO",
-        "revision": "NEMOTRON_LIGHTNING_REVISION",
-        "weight_bytes": "NEMOTRON_LIGHTNING_BYTES",
-        "model_alias": "NEMOTRON_LIGHTNING_ALIAS",
-        "runtime_revision": null
+        "repository": "INKLING_REPO",
+        "revision": "INKLING_REVISION",
+        "weight_bytes": "INKLING_WEIGHT_BYTES",
+        "model_alias": "INKLING_ALIAS",
+        "runtime_revision": "INKLING_VLLM_VERSION"
       },
-      "server_pid_env": "NEMOTRON_SERVER_PID"
+      "server_pid_env": "BENCHMARK_SERVER_PID"
     }
   ]
 }

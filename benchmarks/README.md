@@ -1,8 +1,9 @@
 # Benchmark harness
 
-The catalog contains eight serving profiles and five benchmark suites. Fifteen
-measured pilots cover Gemma BF16, Gemma QAT, Muse BF16, Muse GGUF, and Nemotron
-Lightning across LiveCodeBench, Aider refactoring, and MMLU-Pro.
+The catalog contains seven serving profiles and five benchmark suites. Twelve
+measured pilots cover Gemma BF16, Gemma QAT, Muse BF16, and Muse GGUF across
+LiveCodeBench, Aider refactoring, and MMLU-Pro. The Inkling profile is available
+for future runs.
 
 Start with the [measured results](results/aggregate/report.md). The
 [JSON summary](results/aggregate/summary.json) records each run's actual budgets,
@@ -61,8 +62,8 @@ repository root on the login node, prepare the pinned evaluator and dataset
 in a CPU allocation:
 
 ```bash
-export BENCHMARK_PREPARATION_MANIFEST="/data/$USER/pinnacles-agents/evaluators/mmlu-pro-preparation.json"
-srun --partition=short --nodes=1 --ntasks=1 --cpus-per-task=4 \
+export BENCHMARK_PREPARATION_MANIFEST="${LOCAL_AGENT_ROOT:-$HOME/local-agent}/evaluators/mmlu-pro-preparation.json"
+srun --nodes=1 --ntasks=1 --cpus-per-task=4 \
   --mem=32G --time=01:00:00 \
   python3 benchmarks/run.py prepare --suite mmlu-pro \
     --manifest "$BENCHMARK_PREPARATION_MANIFEST"
@@ -73,10 +74,11 @@ private/public input separation. Wait for successful completion. Use a fresh
 run directory; existing server logs and immutable run manifests are not
 overwritten.
 
-Start Gemma QAT and generate the 28 scheduled answers:
+Start Gemma QAT and generate the 28 scheduled answers. Use your site's A100
+resource name and add a partition or constraint if needed to select an A100 40 GB:
 
 ```bash
-srun --partition=gpu --gres=gpu:a100:1 --nodes=1 --ntasks=1 \
+srun --gres=gpu:a100:1 --nodes=1 --ntasks=1 \
   --cpus-per-task=8 --mem=128G --time=00:45:00 \
   python3 benchmarks/server_runner.py \
     --profile gemma-qat-a100 \
@@ -94,7 +96,7 @@ the server ceiling: MMLU-Pro requests 16K/4K even when a profile serves 32K/8K.
 Grade saved answers in a CPU allocation and generate the compact report:
 
 ```bash
-srun --partition=short --nodes=1 --ntasks=1 --cpus-per-task=4 \
+srun --nodes=1 --ntasks=1 --cpus-per-task=4 \
   --mem=32G --time=00:30:00 \
   python3 benchmarks/run.py evaluate \
     --profile gemma-qat-a100 --suite mmlu-pro \
@@ -116,21 +118,16 @@ original run directory. Terminal failures are not silently retried.
 
 ## Match the allocation to the profile
 
-| Profile | Partition | GRES | System RAM |
-|---|---|---|---|
-| `gemma-bf16-h200` | `cenvalarc.gpu` | `gpu:nvidia_h200_nvl:1` | 128G |
-| `muse-bf16-h200` | `cenvalarc.gpu` | `gpu:nvidia_h200_nvl:1` | 128G |
-| `super-nvfp4-h200` | `cenvalarc.gpu` | `gpu:nvidia_h200_nvl:1` | 192G |
-| `gemma-bf16-a100` | `dept.appliedmath` | `gpu:a100:1` | 128G |
-| `muse-bf16-a100` | `dept.appliedmath` | `gpu:a100:1` | 128G |
-| `muse-dynamic-a100` | `gpu` | `gpu:a100:1` | 128G |
-| `gemma-qat-a100` | `gpu` | `gpu:a100:1` | 128G |
-| `lightning-nvfp4-a100` | `gpu` | `gpu:a100:1` | 128G |
+| Profile | GPU allocation | System RAM |
+|---|---|---|
+| `gemma-bf16-h200`, `muse-bf16-h200` | One H200 | 128G |
+| `gemma-bf16-a100`, `muse-bf16-a100` | One A100 80 GB | 128G |
+| `muse-dynamic-a100`, `gemma-qat-a100` | One A100 40 GB | 128G |
+| `inkling-mini` | One supported card with 32 GB or more | 64G |
 
-The BF16 A100 profiles require 80 GB cards and authorized access to
-`dept.appliedmath`; regular sponsored accounts are not assumed to have it.
-The two-GPU 128K tutorial launchers are separate from this one-GPU benchmark
-catalog. No 128K benchmark results are reported here.
+Use your HPC cluster's partition and GRES names. A label such as `a100` may
+cover multiple capacities. The adaptive 128K tutorial launchers are separate
+from these benchmark profiles.
 
 Muse BF16 serving prefers its completed data copy, with scratch as a fallback.
 Set `MUSE_MODEL_DIR` explicitly when using a different complete checkpoint
@@ -138,8 +135,10 @@ directory. The download script honors the same variable. Scratch is purgeable.
 
 The optional `scripts/run-h200-baseline.sbatch` is an H200 convenience script,
 not the source of the recorded A100 baselines. It has not been rerun during
-this review. It must be submitted from the repository root after creating
-`results/benchmarks` so Slurm can open its output files.
+this review. Submit it from the repository root after creating `results/benchmarks`. Request
+one H200 GPU using your site’s GRES name and partition, if required. For example,
+`sbatch --gres=gpu:h200:1 scripts/run-h200-baseline.sbatch` on a cluster that
+advertises the type as `h200`.
 
 ## Interpret scores and timing
 
@@ -162,7 +161,7 @@ pilots is 10 percentage points; one MMLU-Pro answer is about 3.6 points.
 
 ## SWE-bench and Terminal-Bench prerequisites
 
-These suites remain unverified on Pinnacles. The inspected account lacks the
+These suites still need an end-to-end validation. The account used for earlier checks lacked the
 subordinate UID/GID mappings needed for rootless Podman, and a working
 Docker-compatible task environment has not been established.
 

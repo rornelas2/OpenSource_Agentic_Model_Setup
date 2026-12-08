@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Single entry point for the Pinnacles benchmark campaign.
+"""Single entry point for the local model benchmark campaign.
 
 Coordinates catalog inspection, evaluator preparation, cluster preflight,
 model generation, evaluator grading, and offline reporting.

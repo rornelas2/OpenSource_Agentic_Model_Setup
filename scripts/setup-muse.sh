@@ -7,10 +7,11 @@ if [[ -z ${SLURM_JOB_ID:-} ]]; then
   echo 'Run setup in a Slurm CPU allocation (see README).' >&2
   exit 1
 fi
-python3 -c 'import sys; assert sys.version_info[:2] == (3, 11), "Load anaconda3/2023.09-0 first"'
+python3 -c 'import sys; assert sys.version_info[:2] == (3, 11), "Make Python 3.11 available first"'
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-root="/data/${USER:?}/pinnacles-agents"
-scratch="/scratch/$USER/pinnacles-agents"
+source "$(dirname -- "${BASH_SOURCE[0]}")/local-agent-paths.sh"
+root="$agent_root"
+scratch="$agent_scratch"
 export TMPDIR="$scratch/tmp"
 export UV_CACHE_DIR="$scratch/uv-cache"
 export UV_LINK_MODE=copy

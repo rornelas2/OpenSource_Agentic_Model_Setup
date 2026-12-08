@@ -1,8 +1,9 @@
 # Internal helpers for the isolated Gemma QAT profile; source from its scripts.
 gemma_repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 source "$gemma_repo/env/gemma-qat-pins.sh"
-gemma_root="/data/${USER:?}/pinnacles-agents"
-gemma_scratch="/scratch/$USER/pinnacles-agents/gemma-qat"
+source "$(dirname -- "${BASH_SOURCE[0]}")/local-agent-paths.sh"
+gemma_root="$agent_root"
+gemma_scratch="$agent_scratch/gemma-qat"
 gemma_env="$gemma_root/envs/gemma-vllm"
 gemma_model="$gemma_root/models/gemma-4-31B-it-qat-w4a16-ct-$GEMMA_QAT_REVISION"
 gemma_fail() { echo "Gemma QAT: $*" >&2; exit 1; }
@@ -37,23 +38,6 @@ gemma_limits() {
   export GEMMA_CONTEXT GEMMA_OUTPUT GEMMA_PORT GEMMA_PARALLEL
 }
 
-gemma_gpu() {
-  [[ ${SLURM_GPUS_ON_NODE:-} == 1 ]] || gemma_fail 'Request exactly one GPU on this node.'
-  [[ ${GEMMA_GPU:-} == a100 || ${GEMMA_GPU:-} == l40s ]] ||
-    gemma_fail 'Set GEMMA_GPU=a100 or GEMMA_GPU=l40s to select the intended GPU.'
-  [[ ${CUDA_VISIBLE_DEVICES:-} =~ ^([0-9]+|GPU-[a-fA-F0-9-]+)$ ]] ||
-    gemma_fail 'Exactly one Slurm-visible GPU is required.'
-  local info
-  info=$(nvidia-smi -i "$CUDA_VISIBLE_DEVICES" --query-gpu=name,memory.total --format=csv,noheader,nounits) ||
-    gemma_fail 'Cannot inspect the allocated GPU.'
-  [[ $info != *$'\n'* ]] || gemma_fail 'Multiple GPUs were returned.'
-  case $GEMMA_GPU in
-    a100) [[ $info == *A100*40GB* ]] || gemma_fail "Expected A100 40GB; found $info" ;;
-    l40s) [[ $info == *L40S* ]] || gemma_fail "Expected L40S; found $info" ;;
-  esac
-  echo "Allocated GPU: $info MiB"
-}
-
 gemma_checkpoint() {
   python3 - "$gemma_model" "$GEMMA_QAT_REVISION" "$GEMMA_QAT_FILE" "$GEMMA_QAT_BYTES" "$GEMMA_QAT_SHA256" <<'PY'
 import json, pathlib, sys
@@ -61,7 +45,7 @@ root, revision, name, size, digest = sys.argv[1:]
 try:
     path = pathlib.Path(root) / name
     stamp = path.stat()
-    marker = json.loads((path.parent / '.pinnacles-complete.json').read_text())
+    marker = json.loads((path.parent / '.local-agent-complete.json').read_text())
     expected = dict(revision=revision, file=name, bytes=int(size), sha256=digest,
                     mtime_ns=stamp.st_mtime_ns)
     if marker != expected or stamp.st_size != int(size):
@@ -108,28 +92,4 @@ gemma_multigpu_limits() {
   gemma_uint GEMMA_PORT "$GEMMA_PORT" 1024 65535
   gemma_uint GEMMA_PARALLEL "$GEMMA_PARALLEL" 1 8
   export GEMMA_CONTEXT GEMMA_OUTPUT GEMMA_PORT GEMMA_PARALLEL
-}
-
-gemma_multigpu_gpu() {
-  [[ ${SLURM_GPUS_ON_NODE:-} == 2 ]] || gemma_fail 'Request exactly two GPUs on this node (--gres=gpu:a100:2 or --gres=gpu:l40s:2).'
-  [[ ${GEMMA_GPU:-} == a100 || ${GEMMA_GPU:-} == l40s ]] ||
-    gemma_fail 'Set GEMMA_GPU=a100 or GEMMA_GPU=l40s to select the intended GPU.'
-  [[ ${CUDA_VISIBLE_DEVICES:-} =~ ^([0-9]+|GPU-[a-fA-F0-9-]+),([0-9]+|GPU-[a-fA-F0-9-]+)$ ]] ||
-    gemma_fail 'Exactly two Slurm-visible GPUs are required.'
-  [[ ${CUDA_VISIBLE_DEVICES%,*} != "${CUDA_VISIBLE_DEVICES#*,}" ]] ||
-    gemma_fail 'Slurm-visible GPU identifiers must be distinct.'
-  local info row
-  local -a rows
-  info=$(nvidia-smi -i "$CUDA_VISIBLE_DEVICES" --query-gpu=name,memory.total --format=csv,noheader,nounits) ||
-    gemma_fail 'Cannot inspect allocated GPUs via nvidia-smi.'
-  mapfile -t rows <<< "$info"
-  [[ ${#rows[@]} == 2 ]] || gemma_fail "Expected 2 allocated GPUs; found ${#rows[@]}."
-  for row in "${rows[@]}"; do
-    case $GEMMA_GPU in
-      a100) [[ $row == *A100*40GB* ]] || gemma_fail "Expected A100 40GB; found $row" ;;
-      l40s) [[ $row == *L40S* ]] || gemma_fail "Expected L40S; found $row" ;;
-    esac
-  done
-  echo "Allocated Dual GPUs:"
-  echo "$info"
 }

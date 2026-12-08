@@ -10,5 +10,3 @@ MUSE_GGUF_SHA256=ac7023d6a4c704eb9af54ab53e476a66b7f5b6c0ef2fc4a8dde5253c291a6c3
 MUSE_LLAMA_TAG=b10353
 MUSE_LLAMA_COMMIT=f8def7fe168bab245fbf15d3f18b26dbb1ef73c8
 MUSE_ALIAS=muse-glimmer-30b-dynamic
-MUSE_CUDA_MODULE=openmpi/4.1.8-gcc-11.5.0-cuda
-MUSE_CMAKE=/opt/spack-v1.1.1/opt/spack/linux-cascadelake/cmake-3.31.9-nfvnp3qbcotrenqlqwmr2ny5tqew5ymm/bin/cmake

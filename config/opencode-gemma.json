@@ -1,14 +1,14 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "model": "pinnacles/gemma4-31b",
-  "small_model": "pinnacles/gemma4-31b",
-  "enabled_providers": ["pinnacles"],
+  "model": "local-agent/gemma4-31b",
+  "small_model": "local-agent/gemma4-31b",
+  "enabled_providers": ["local-agent"],
   "share": "disabled",
   "autoupdate": false,
   "provider": {
-    "pinnacles": {
+    "local-agent": {
       "npm": "@ai-sdk/openai-compatible",
-      "name": "Pinnacles GPU",
+      "name": "Local GPU",
       "options": {"baseURL": "http://127.0.0.1:8000/v1"},
       "models": {
         "gemma4-31b": {

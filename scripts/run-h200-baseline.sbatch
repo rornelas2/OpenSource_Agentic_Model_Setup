@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
 #SBATCH --job-name=gemma-bf16-benchmark
-#SBATCH --partition=cenvalarc.gpu
-#SBATCH --gres=gpu:nvidia_h200_nvl:1
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=8
@@ -24,7 +22,8 @@ nvidia-smi
 # 1. Aider Refactor Benchmark
 echo "--- Running Aider Refactor on gemma-bf16-h200 ---"
 mkdir -p results/benchmarks/aider-gemma-bf16-pilot
-export BENCHMARK_PREPARATION_MANIFEST="/data/${USER}/pinnacles-agents/evaluators/aider-refactor-preparation.json"
+source scripts/local-agent-paths.sh
+export BENCHMARK_PREPARATION_MANIFEST="$agent_root/evaluators/aider-refactor-preparation.json"
 
 python3 benchmarks/server_runner.py \
   --profile gemma-bf16-h200 \
@@ -43,7 +42,7 @@ python3 benchmarks/run.py evaluate \
 # 2. LiveCodeBench Benchmark
 echo "--- Running LiveCodeBench on gemma-bf16-h200 ---"
 mkdir -p results/benchmarks/lcb-gemma-bf16-pilot
-export BENCHMARK_PREPARATION_MANIFEST="/data/${USER}/pinnacles-agents/evaluators/livecodebench-preparation.json"
+export BENCHMARK_PREPARATION_MANIFEST="$agent_root/evaluators/livecodebench-preparation.json"
 
 python3 benchmarks/server_runner.py \
   --profile gemma-bf16-h200 \

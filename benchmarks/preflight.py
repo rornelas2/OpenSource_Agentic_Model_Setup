@@ -17,6 +17,7 @@ from urllib.parse import urlparse
 from benchmarks import SCHEMA_VERSION
 from benchmarks.contracts import ContractError
 from benchmarks.transport import ModelTransportClient, ModelTransportConfig
+from scripts.gpu_memory import visible_gpus
 
 
 def owns_ipv4_loopback_listener(pid: int, port: int) -> bool:
@@ -79,27 +80,16 @@ def check_gpu(profile: dict[str, Any]) -> dict[str, Any]:
     if not re.fullmatch(r"(?:[0-9]+|GPU-[a-fA-F0-9-]+)", visible):
         raise ContractError("CUDA_VISIBLE_DEVICES must identify exactly one allocated GPU")
     try:
-        result = subprocess.run(
-            ["nvidia-smi", "-i", visible, "--query-gpu=name,uuid,memory.total", "--format=csv,noheader,nounits"],
-            check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=15,
-        )
-    except (OSError, subprocess.SubprocessError) as exc:
+        gpus = visible_gpus()
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
         raise ContractError(f"cannot inspect the allocated GPU: {exc}") from exc
-    rows = [row.strip() for row in result.stdout.splitlines() if row.strip()]
-    if len(rows) != 1:
-        raise ContractError(f"preflight requires exactly one visible GPU, found {len(rows)}")
-    fields = [field.strip() for field in rows[0].split(",")]
-    if len(fields) != 3:
-        raise ContractError("unexpected nvidia-smi output")
-    name, uuid, memory_mib = fields
+    if len(gpus) != 1:
+        raise ContractError(f"preflight requires exactly one visible GPU, found {len(gpus)}")
+    gpu = gpus[0]
     expected = profile["deployment"]["gpu"].replace("nvidia_", "").replace("_nvl", "").lower()
-    if expected not in name.lower().replace(" ", ""):
-        raise ContractError(f"allocated GPU {name!r} does not match profile {expected!r}")
-    try:
-        memory = int(memory_mib)
-    except ValueError as exc:
-        raise ContractError("nvidia-smi returned invalid memory.total") from exc
-    return {"name": name, "uuid": uuid, "memory_mib": memory}
+    if expected not in gpu.name.lower().replace(" ", ""):
+        raise ContractError(f"allocated GPU {gpu.name!r} does not match profile {expected!r}")
+    return {"name": gpu.name, "uuid": gpu.uuid, "memory_mib": gpu.total}
 
 
 def check_container_runtime(required: bool) -> dict[str, Any]:

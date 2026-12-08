@@ -1,0 +1,73 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "local-agent/inkling-2-mini",
+  "small_model": "local-agent/inkling-2-mini",
+  "enabled_providers": [
+    "local-agent"
+  ],
+  "share": "disabled",
+  "autoupdate": false,
+  "provider": {
+    "local-agent": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Local Inkling",
+      "options": {
+        "baseURL": "http://127.0.0.1:8000/v1"
+      },
+      "models": {
+        "inkling-2-mini": {
+          "name": "Thinking Machines Inkling 2 Mini",
+          "limit": {
+            "context": 32768,
+            "output": 8192
+          },
+          "reasoning": true,
+          "options": {
+            "chat_template_kwargs": {
+              "reasoning_effort": "high"
+            }
+          },
+          "variants": {
+            "none": {
+              "chat_template_kwargs": {
+                "reasoning_effort": "none"
+              }
+            },
+            "minimal": {
+              "chat_template_kwargs": {
+                "reasoning_effort": "minimal"
+              }
+            },
+            "low": {
+              "chat_template_kwargs": {
+                "reasoning_effort": "low"
+              }
+            },
+            "medium": {
+              "chat_template_kwargs": {
+                "reasoning_effort": "medium"
+              }
+            },
+            "high": {
+              "chat_template_kwargs": {
+                "reasoning_effort": "high"
+              }
+            },
+            "xhigh": {
+              "chat_template_kwargs": {
+                "reasoning_effort": "xhigh"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "permission": {
+    "*": "ask",
+    "read": "allow",
+    "glob": "allow",
+    "grep": "allow",
+    "task": "allow"
+  }
+}

@@ -44,36 +44,6 @@ class ReviewRegressions(unittest.TestCase):
             stop_owned(process)
             process.stdout.close()
 
-    def gpu_guard(self, family, visible, rows, gpu="a100"):
-        common = "gemma-qat" if family == "gemma" else "muse-gguf"
-        env = dict(os.environ, SLURM_GPUS_ON_NODE="2", CUDA_VISIBLE_DEVICES=visible,
-                   GPU_ROWS=rows, **{f"{family.upper()}_GPU": gpu})
-        return subprocess.run(
-            ["bash", "-c", '''set -euo pipefail
-source "$1"
-nvidia-smi() {
-  [[ $1 == -i && $2 == "$CUDA_VISIBLE_DEVICES" ]] || return 2
-  printf '%s\\n' "$GPU_ROWS"
-}
-"$2"
-''', "guard", str(ROOT / f"scripts/{common}-common.sh"), f"{family}_multigpu_gpu"],
-            env=env, capture_output=True, text=True, timeout=5,
-        )
-
-    def test_two_gpu_guard_validates_each_selected_device(self):
-        a100 = "NVIDIA A100-PCIE-40GB, 40960"
-        l40s = "NVIDIA L40S, 46068"
-        for family in ("gemma", "muse"):
-            for visible in ("0,1", "GPU-abcd,GPU-1234"):
-                with self.subTest(family=family, visible=visible):
-                    self.assertEqual(self.gpu_guard(family, visible, f"{a100}\n{a100}").returncode, 0)
-            for visible, rows in (("", f"{a100}\n{a100}"), ("0", f"{a100}\n{a100}"),
-                                  ("0,0", f"{a100}\n{a100}"), ("0,1", f"{a100}\n{l40s}"),
-                                  ("0,1", a100)):
-                with self.subTest(family=family, visible=visible, rows=rows):
-                    self.assertNotEqual(self.gpu_guard(family, visible, rows).returncode, 0)
-            self.assertEqual(self.gpu_guard(family, "0,1", f"{l40s}\n{l40s}", "l40s").returncode, 0)
-
     def test_profile_launch_overrides_stale_session_limits(self):
         profiles = load_profiles(ROOT / "benchmarks/profiles.json", ROOT)
         with patch.dict(os.environ, {"GEMMA_CONTEXT": "131072", "GEMMA_GPU": "l40s"}):

@@ -53,8 +53,8 @@ class LauncherTests(unittest.TestCase):
             with self.subTest(path=path):
                 model, context, url = launcher.load_profile(path.stem[9:])
                 config = json.loads(path.read_text())
-                self.assertEqual("pinnacles/" + model, config["model"])
-                self.assertEqual(context, config["provider"]["pinnacles"]["models"][model]["limit"]["context"])
+                self.assertEqual("local-agent/" + model, config["model"])
+                self.assertEqual(context, config["provider"]["local-agent"]["models"][model]["limit"]["context"])
                 self.assertEqual(launcher.validate_url(url), url)
 
     def test_unknown_and_traversal_profile_rejected(self):
@@ -93,7 +93,7 @@ class LauncherTests(unittest.TestCase):
         command = launcher.codex_command("/a path/codex", "gemma4-31b", 32768, self.base + "/v1", extra)
         self.assertEqual(command[-2:], extra)
         self.assertEqual(command[0], "/a path/codex")
-        self.assertIn('model_providers.pinnacles.wire_api="responses"', command)
+        self.assertIn('model_providers.local-agent.wire_api="responses"', command)
 
     def test_catalog_contains_only_selected_local_model(self):
         catalog = launcher.model_catalog("muse-glimmer-30b-dynamic", 32768)

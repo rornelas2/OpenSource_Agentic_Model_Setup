@@ -1,6 +1,6 @@
 # Environment setup: detailed explanation and questions
 
-[Return to the tutorial](../README.md#2-install-the-gemma-and-opencode-tooling).
+[Return to the tutorial](../README.md#2-install-inkling-2-mini-and-opencode).
 
 An environment is the combination of interpreter, installed libraries,
 executables, configuration, and system resources a program uses. For this
@@ -13,7 +13,7 @@ Answers about the current setup come from the checked-in scripts and pins.
 The explanations of why the choices are useful are technical rationale, not
 a claim about undocumented historical decisions.
 
-The main tutorial records the existing Pinnacles validation and its limits.
+The main tutorial records the existing cluster validation and its limits.
 The future-project guidance below describes how to extend that setup; it is
 not a newly validated PyTorch training or Matplotlib installation recipe.
 
@@ -23,7 +23,7 @@ There are several cooperating parts:
 
 | Part | What runs there | What it needs |
 |---|---|---|
-| Cluster platform | Slurm jobs and system software | Sponsored account, permitted partition, Linux tools, campus modules, GPU driver on GPU nodes |
+| Cluster platform | Slurm jobs and system software | Sponsored account, permitted partition, Linux tools, site modules, GPU driver on GPU nodes |
 | Model server | vLLM or llama.cpp, loading weights and answering requests | Its pinned runtime, checkpoint, sufficient RAM/VRAM, launch configuration |
 | OpenCode or Codex client | Conversation and file/shell tools | Selected harness executable, provider configuration, access to the endpoint |
 | Project execution | The Python programs and tests the harness runs | That project's interpreter and libraries |
@@ -36,18 +36,18 @@ changing the software that serves the model. The small introductory exercise
 can use the serving environment's Python because it needs only the standard
 library. Larger projects should have their own environment.
 
-Codex is an optional separate installation; see [the harness choice guide](../README.md#16-choose-codex-instead-of-opencode).
+Codex is an optional separate installation; see [the harness choice guide](../README.md#15-choose-codex-instead-of-opencode).
 Its launcher reuses the model profiles and keeps Codex state under
-`/data/$USER/pinnacles-agents/codex/PROFILE`. Project interpreter and dependency
+`$LOCAL_AGENT_ROOT/codex/PROFILE`. Project interpreter and dependency
 guidance applies to both harnesses. The model setup scripts continue to install
 OpenCode, and existing OpenCode-specific paths below describe that route.
 
 ## 2. What must already exist before setup?
 
-The published route targets Pinnacles Linux x86-64, with Bash, Slurm commands,
-the campus module system, and standard utilities such as Git, curl, tar, and
+The published route targets Linux x86-64, with Bash, Slurm commands,
+a site-provided Python environment, and standard utilities such as Git, curl, tar, and
 SHA-256 checking. The Python/vLLM setup scripts require Python **3.11**, supplied
-by `anaconda3/2023.09-0`. Some quantized-profile scripts also use `flock` and
+by your site environment. Some quantized-profile scripts also use `flock` and
 inspect Slurm job ownership and the compute process's cgroup.
 
 Installation needs outbound access to the package and release sources used by
@@ -56,24 +56,20 @@ license acceptance may depend on the model and account. Inference then uses
 the downloaded checkpoint. Persistent data space and disposable scratch space
 must be available; consult the selected lesson's budget before downloading.
 
-The GGUF route additionally uses the campus CUDA/compiler toolchain and CMake;
+The GGUF route additionally uses the site CUDA/compiler toolchain and CMake;
 see question 9. GPU inference needs a GPU compute allocation and a compatible
 administrator-managed driver. A CPU setup allocation cannot establish that
 GPU execution works.
 
-**Why these prerequisites?** They match the repository's cluster-specific
-scripts and existing lessons. The scripts use absolute `/data` and `/scratch`
-paths and a Linux OpenCode release; they are not portable laptop installers.
+**Why these prerequisites?** The scripts target Linux Slurm compute nodes and install a Linux OpenCode release.
 
-## 3. Why load Anaconda but create a virtual environment with uv?
+## 3. Why create a virtual environment with uv?
 
-The campus module supplies the starting Python interpreter. The setup scripts
-do not create a Conda environment or install project packages into Anaconda's
-base environment. Instead, they create a small bootstrap environment with
+Your site environment supplies the starting Python interpreter. Instead, they create a small bootstrap environment with
 Python's `venv`, install `uv==0.12.13` there, and use that tool to create and
 synchronize the model-serving environments.
 
-**Why this choice?** It uses an available campus interpreter while giving each
+**Why this choice?** It uses an available site interpreter while giving each
 serving environment its own Python package directory. The bootstrap tool can
 manage a target environment without being installed into that target. This
 also avoids needing administrator access or modifying shared software.
@@ -90,7 +86,7 @@ Python 3.11 is the explicit major/minor version check in the vLLM setup scripts.
 The package versions are the repository's recorded serving baseline, not a
 recommendation to install whatever releases are newest.
 
-All three current Python lock files contain these entries:
+Both serving lock files contain these entries:
 
 | Package | Recorded version | Role |
 |---|---|---|
@@ -101,9 +97,9 @@ All three current Python lock files contain these entries:
 | `huggingface-hub` | `1.31.0` | Model-repository access and downloads |
 
 The full sources of truth are
-[`gemma-requirements.lock`](gemma-requirements.lock),
-[`muse-requirements.lock`](muse-requirements.lock), and
-[`nemotron-requirements.lock`](nemotron-requirements.lock).
+[`gemma-requirements.lock`](gemma-requirements.lock) and
+[`muse-requirements.lock`](muse-requirements.lock). Inkling uses a separate
+vLLM nightly and its resolved dependencies.
 These contain many more packages, including CUDA-related components.
 
 **Why pin the combination?** Serving depends on compatibility across model
@@ -117,21 +113,21 @@ of wheel availability and runtime behavior.
 
 ## 5. Where does everything go, and why?
 
-Paths below are relative to `/data/$USER/pinnacles-agents` unless stated
-otherwise. The scripts expand `$USER` to the current account.
+Paths below are relative to `$LOCAL_AGENT_ROOT` unless stated
+otherwise. The default is `$HOME/local-agent`.
 
 | Location | Contents and purpose |
 |---|---|
 | `bootstrap/` | Python environment containing the package-management tool |
 | `envs/gemma-vllm/` | Shared runtime for Gemma BF16 and Gemma QAT |
 | `envs/muse-vllm/` | Muse BF16 Python runtime |
-| `envs/nemotron-vllm/` | Shared runtime for Nemotron Super and Lightning |
+| `envs/inkling-vllm/` | Inkling 2 Mini runtime using the pinned CUDA 13.2 vLLM nightly |
 | `tools/opencode-v1.18.30/` | OpenCode executable, separate from Python packages |
 | `tools/llama.cpp-<commit>/` | Compiled Muse GGUF runtime |
 | `models/` | Downloaded model files; separate checkpoints consume separate space |
 | `huggingface/` | Hugging Face state used by the Python model workflows |
 | `opencode*/` | Profile-specific configuration, data, and session state selected by activation |
-| `/scratch/$USER/pinnacles-agents/` | Installation/build caches, temporary files, and runtime caches, including profile subdirectories |
+| `$LOCAL_AGENT_SCRATCH/` | Installation/build caches, temporary files, and runtime caches, including profile subdirectories |
 | Tutorial checkout in home | Small source files, scripts, configurations, and lock files |
 
 **Why this layout?** Models and environments should survive the end of a job;
@@ -139,15 +135,13 @@ temporary build/cache files can be recreated. Keeping large artifacts outside
 the Git checkout also avoids accidentally versioning model weights. The
 [storage reference](../README.md#storage) explains quotas and scratch retention.
 
-The Gemma and Nemotron quantized profiles share their family's Python runtime;
-they do not each get a separate venv. Consequently, changing Gemma's packages
-affects both Gemma lessons, and changing Nemotron's affects both NVIDIA lessons.
-Separate configuration directories do not imply separate Python dependencies.
+Gemma BF16 and Gemma QAT share a runtime. Inkling and Muse BF16 have their own
+Python environments. Muse GGUF uses a compiled llama.cpp runtime.
 
 ## 6. Is PyTorch missing from the requirements?
 
 **No.** The distribution name used by Python package managers is `torch`, and
-all three vLLM lock files already include `torch==2.13.0`. Students following
+both serving lock files already include `torch==2.13.0`. Students following
 those setup scripts do not need a second PyTorch installation for model serving.
 NumPy is already present too.
 
@@ -194,8 +188,7 @@ Python packages cannot replace the cluster's kernel driver.
 
 The vLLM locks include CUDA-related packages, and the setup uses prebuilt
 packages. Follow that lesson's existing setup rather than independently
-installing a different toolkit. The GGUF build explicitly loads a campus CUDA
-module because it compiles C++/CUDA code. GPU compatibility still depends on
+installing a different toolkit. The GGUF build uses the site CUDA toolkit to compile C++ and CUDA code. GPU compatibility still depends on
 the runtime build, driver, GPU architecture, and kernels used by the model.
 
 **Why does this matter for future PyTorch work?** A project needs a PyTorch
@@ -211,8 +204,8 @@ The [GGUF setup script](../scripts/setup-muse-gguf.sh) builds `llama-server`
 from llama.cpp tag `b10353`, commit
 `f8def7fe168bab245fbf15d3f18b26dbb1ef73c8`. It enables CUDA, targets architectures
 `80;89`, disables the UI, and installs the compiled binaries and integrity
-metadata under `tools/`. The exact module and campus CMake path are recorded
-in [`muse-gguf-pins.sh`](muse-gguf-pins.sh).
+metadata under `tools/`. The build uses the CUDA toolkit and CMake on your PATH. Set
+`MUSE_CUDA_MODULE` or `MUSE_CMAKE` to override those defaults.
 
 **Why a different dependency description?** This path serves a GGUF checkpoint
 through a compiled program, so a Python requirements file cannot describe its
@@ -232,7 +225,7 @@ and network bandwidth without requiring an allocated GPU.
 holding a scarce GPU throughout dependency installation and large downloads.
 Successful installation verifies only part of the setup. GPU checks and actual
 generation belong in the requested GPU allocation. Similarly, agent-triggered
-project tests on Pinnacles belong in a compute allocation, even if the tests
+project tests on the cluster belong in a compute allocation, even if the tests
 themselves only use CPUs.
 
 ## 11. What does activation do? Does it install anything?
@@ -264,7 +257,7 @@ interpreter. The supplied small exercise uses the activated model environment.
 
 **Why does this cause missing-package errors?** Installing Matplotlib into one
 venv does not install it into another. If OpenCode runs on your laptop through
-a tunnel, packages installed on Pinnacles are not available to its laptop
+a tunnel, packages installed on the cluster are not available to its laptop
 commands. The tunnel carries API traffic, not a Python environment.
 
 For an extended project, make its interpreter path and test command explicit
@@ -391,7 +384,7 @@ unpinned installation command.
 lists, not complete machine images: they do not include per-wheel hashes or
 encode the entire OS, driver, module installation, and hardware state. Python's
 patch version is not explicitly enforced by the setup assertion. Available
-package artifacts and campus software can also change. Identical package pins
+package artifacts and site software can also change. Identical package pins
 do not promise bitwise-identical model output or identical performance.
 
 **Why document the limits?** Reproduction needs both the software specification
@@ -414,19 +407,19 @@ succeed while a GPU kernel fails; a healthy endpoint can exist while a tool
 parser is misconfigured. The exercise's initial tests deliberately fail until
 the code is repaired, so those initial failures are expected, not evidence of
 missing requirements. The final four tests must pass without changing the test
-file. Follow the [existing Gemma lesson](../README.md#4-request-an-h200-compute-shell)
+file. Follow the [existing Gemma lesson](../README.md#10-run-gemma-4-31b-in-bf16)
 or the corresponding model lesson for the published commands.
 
 For a future environment, add checks for its actual dependencies: project
 imports and tests, a saved plot for Matplotlib, and an intended computation for
 PyTorch. Revalidate the serving workflow if its own dependencies change. No new
-Pinnacles runtime validation is claimed by this documentation update.
+GPU runtime validation is claimed by this documentation update.
 
 ## 20. What are the most likely environment problems?
 
 | Symptom | Likely explanation and next check | Why that check helps |
 |---|---|---|
-| Setup requests Python 3.11 | The campus module was not loaded, or another interpreter takes precedence; return to the lesson's setup shell/module step. | The script checks the interpreter actually resolved as `python3`. |
+| Setup requests Python 3.11 | The site Python environment was not loaded, or another interpreter takes precedence; return to the lesson's setup shell/module step. | The script checks the interpreter actually resolved as `python3`. |
 | A project reports `ModuleNotFoundError` | Compare the tool process's interpreter with the environment where the dependency was installed; then check the project's declared requirements. | Package availability is interpreter-specific. |
 | `No module named pip` | The selected uv-created runtime may not contain pip; use its documented manager and explicit target. | A serving environment does not need pip installed inside it to be managed. |
 | A package disappears after setup | It was installed outside the lock and sync restored the declared set. | Ad hoc additions are not durable requirements. |

@@ -17,7 +17,7 @@ class ThinkingTests(unittest.TestCase):
         for path in (Path(__file__).resolve().parents[2] / 'config').glob('opencode-*.json'):
             config = json.loads(path.read_text())
             model = config['model'].split('/')[1]
-            entry = config['provider']['pinnacles']['models'][model]
+            entry = config['provider']['local-agent']['models'][model]
             enabled = {k: v for k, v in entry['variants'].items() if not v.get('disabled')}
             self.assertEqual(tuple(enabled), levels(model))
             for inherited in {'low', 'medium', 'high'} - set(levels(model)):
@@ -30,17 +30,6 @@ class ThinkingTests(unittest.TestCase):
                 self.assertEqual(adapted['input'], 'hello')
                 self.assertTrue(adapted['stream'])
                 self.assertEqual(request['reasoning']['effort'], effort)
-
-    def test_super_low_mode_and_reset(self):
-        self.assertEqual(levels('nemotron-3-super'), ('none', 'low', 'high'))
-        self.assertEqual(template_kwargs('nemotron-3-super', 'low'),
-                         {'enable_thinking': True, 'low_effort': True})
-        self.assertEqual(template_kwargs('nemotron-3-super', 'high'),
-                         {'enable_thinking': True, 'low_effort': False})
-        self.assertEqual(template_kwargs('nemotron-3-super', 'none'),
-                         {'enable_thinking': False, 'low_effort': False})
-        with self.assertRaises(ValueError):
-            template_kwargs('nemotron-3.5-lightning', 'low')
 
     def test_invalid_requests(self):
         for request in ([], {}, {'model': 'other'},

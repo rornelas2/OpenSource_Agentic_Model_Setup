@@ -28,9 +28,9 @@ class ExecutionBoundaryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "provider.json"
             original = {
-                "model": "pinnacles/model-a",
-                "small_model": "pinnacles/model-a",
-                "provider": {"pinnacles": {"options": {"baseURL": "http://127.0.0.1:8000/v1"},
+                "model": "local-agent/model-a",
+                "small_model": "local-agent/model-a",
+                "provider": {"local-agent": {"options": {"baseURL": "http://127.0.0.1:8000/v1"},
                                               "models": {"model-a": {"limit": {"context": 1, "output": 1}}}}},
             }
             source.write_text(json.dumps(original), encoding="utf-8")
@@ -39,8 +39,8 @@ class ExecutionBoundaryTests(unittest.TestCase):
                 model_alias="model-a", context_tokens=16384, output_tokens=4096,
             )
             self.assertEqual(derived["permission"]["task"], "deny")
-            self.assertEqual(derived["provider"]["pinnacles"]["options"]["baseURL"], "http://benchmark-relay:18000/v1")
-            self.assertEqual(derived["provider"]["pinnacles"]["models"]["model-a"]["limit"]["output"], 4096)
+            self.assertEqual(derived["provider"]["local-agent"]["options"]["baseURL"], "http://benchmark-relay:18000/v1")
+            self.assertEqual(derived["provider"]["local-agent"]["models"]["model-a"]["limit"]["output"], 4096)
             self.assertEqual(json.loads(source.read_text()), original)
 
     def test_container_network_must_be_dedicated_and_internal(self) -> None:
